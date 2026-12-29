@@ -1,0 +1,66 @@
+# Trilium sync server for the desktop app, at http://trilium.lab.
+# Keep the image version in step with the desktop app: sync needs compatible versions.
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: trilium
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: trilium
+  namespace: trilium
+spec:
+  replicas: 1 # SQLite: never run more than one
+  strategy:
+    type: Recreate # Kills the old pod before starting a new one so they don't share the database
+  selector:
+    matchLabels:
+      app: trilium
+  template:
+    metadata:
+      labels:
+        app: trilium
+    spec:
+      # Otherwise k8s injects TRILIUM_PORT=tcp://... for the "trilium" Service,
+      # which Trilium reads as its listen port and exits.
+      enableServiceLinks: false
+      nodeSelector:
+        kubernetes.io/hostname: k3s-worker1
+      containers:
+      - name: trilium
+        image: triliumnext/trilium:v0.106.0
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8080
+        env:
+        - name: TRILIUM_DATA_DIR
+          value: "/home/node/trilium-data"
+        readinessProbe:
+          httpGet:
+            path: /api/health-check
+            port: 8080
+        volumeMounts:
+        - name: trilium-data
+          mountPath: /home/node/trilium-data
+      volumes:
+      - name: trilium-data
+        hostPath:
+          path: /mnt/trilium-data # The local folder on k3s-worker1's drive (backups are in backup/)
+          type: DirectoryOrCreate
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: trilium
+  namespace: trilium
+spec:
+  type: NodePort
+  selector:
+    app: trilium
+  ports:
+    - protocol: TCP
+      port: 8080
+      targetPort: 8080
+      nodePort: 30091 # Backend for trilium.lab in ansible/reverse-proxy

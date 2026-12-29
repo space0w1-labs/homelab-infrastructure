@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: trilium-app
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: 'https://github.com/space0w1-labs/homelab-infrastructure.git'
+    targetRevision: HEAD
+    path: 'apps/trilium'
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: trilium
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
