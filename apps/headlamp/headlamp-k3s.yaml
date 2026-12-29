@@ -1,4 +1,4 @@
-# Headlamp: read-only web UI for the cluster, at http://headlamp.lab.
+# Headlamp: read-only web UI for the cluster, at https://headlamp.lab.
 # Log in with a token (run on k3s-master):
 #   sudo kubectl create token headlamp-viewer -n headlamp --duration=720h
 
