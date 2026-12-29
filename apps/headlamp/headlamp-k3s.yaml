@@ -1,6 +1,6 @@
 # Headlamp: read-only web UI for the cluster, at https://headlamp.lab.
-# Log in with a token (run on k3s-master):
-#   sudo kubectl create token headlamp-viewer -n headlamp --duration=720h
+# Log in with this token, which doesn't expire (run on k3s-master):
+#   sudo kubectl get secret headlamp-viewer-token -n headlamp -o jsonpath='{.data.token}' | base64 -d; echo
 
 apiVersion: v1
 kind: Namespace
@@ -13,6 +13,17 @@ kind: ServiceAccount
 metadata:
   name: headlamp-viewer
   namespace: headlamp
+---
+# Kubernetes fills in the token; it's never in Git. To revoke it, delete this
+# Secret: ArgoCD recreates it with a new token.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: headlamp-viewer-token
+  namespace: headlamp
+  annotations:
+    kubernetes.io/service-account.name: headlamp-viewer
+type: kubernetes.io/service-account-token
 ---
 # Built-in "view" role: read most namespaced things and pod logs, but not Secrets
 apiVersion: rbac.authorization.k8s.io/v1
@@ -83,7 +94,7 @@ spec:
         args:
         - "-in-cluster"
         - "-plugins-dir=/headlamp/plugins"
-        - "-session-ttl=2592000" # Stay logged in for 30 days, same as the token
+        - "-session-ttl=31536000" # Stay logged in for 1 year (the maximum)
         env:
         - name: XDG_CONFIG_HOME
           value: "/tmp/.config"
