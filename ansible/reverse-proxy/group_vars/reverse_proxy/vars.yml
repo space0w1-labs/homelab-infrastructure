@@ -7,5 +7,6 @@ proxy_services:
   - { name: jellyfin, backend: "192.168.2.3:8096" }
   - { name: signal, backend: "192.168.2.100:30090" }
   - { name: trilium, backend: "192.168.2.100:30091" }
+  - { name: headlamp, backend: "192.168.2.100:30092", https: true }
   - { name: vikunja, backend: "192.168.2.100:30456" }
   - { name: proxmox, backend: "192.168.2.2:8006", https: true, backend_ca: pve-root-ca.pem }
